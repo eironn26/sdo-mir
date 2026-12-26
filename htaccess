@@ -1,0 +1,63 @@
+# ======================================================================
+# SDO-MIR - Apache Security & Frontend/Backend Configuration
+# ======================================================================
+
+# 1. Prevent directory listing
+Options -Indexes
+
+# 2. Block direct HTTP access to backend files, source code, and databases
+<FilesMatch "^(\.env.*|\.git.*|\.secret_key.*|.*\.sqlite3.*|.*\.py|.*\.sql|.*\.log|.*\.md|requirements\.txt|package\.json|package-lock\.json|tsconfig\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 3. Routing and Protection
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct HTTP access to sensitive folders
+    RewriteRule ^(\.git|\.vscode|data|reference|tests|app|frontend/src|frontend/node_modules|backups)/ - [F,L]
+
+    # API Routing: Delegate /api/v1/ requests directly to the native PHP API handler
+    RewriteRule ^api/v1/(.*)$ api/index.php?endpoint=$1 [QSA,L]
+
+    # Serve existing static files directly (assets/app.js, assets/app.css, index.html, etc.)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # SPA Client-Side Routing: fallback to index.html for all page views
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+# 4. Default charset
+AddDefaultCharset UTF-8
+
+# 5. Compression (app.js ~430KB -> ~110KB)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+    AddOutputFilterByType DEFLATE application/javascript text/javascript application/x-javascript
+    AddOutputFilterByType DEFLATE application/json application/xml image/svg+xml
+</IfModule>
+
+# 6. Cache control
+#    - index.html, app.js and app.css: browser always checks with the server
+#      (ETag / Last-Modified). If unchanged, the server replies 304 (tiny, fast).
+#      If you upload a new file, users get it right away. No more ?v= bumping needed.
+#    - Images and fonts: cached 30 days.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|css)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
+
+# Make sure ETags are sent so the 304 check works
+FileETag MTime Size

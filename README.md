@@ -24,8 +24,20 @@ Administration → Schools & venues.
 
     python -m unittest discover -s tests -t .
 
-45 API tests cover authentication, CSRF, rate limiting, RBAC, validation, upload security, the full
-Draft → Submitted → Noted → Approved workflow, returns, signatures, audit trail, filters and PDF.
+API tests cover authentication, CSRF, rate limiting, RBAC, validation, upload security, the full
+Draft → Submitted → Noted → Approved workflow, returns, signatures, audit trail, filters, PDF and the administration monitoring endpoints.
+
+## Administration monitoring
+
+Administration → Overview, Users, Reports and Activity log let an administrator monitor users and their work:
+
+- **Overview**: totals for users, reports by status (drafts included), school visits, uploaded files, weekly sign-ins and a 14-day activity chart.
+- **Users**: search, filter by role/status, sort by any column; each row shows report counts and last sign-in/activity. **Profile** opens one user's reports, school visits, files and activity.
+- **Reports**: every user's reports with status, number of activities/files and submission time; search, filter and sort. The content of a draft stays private to its owner.
+- **Activity log**: the audit trail with search, type, date range and sort. Entries are append-only (database triggers reject UPDATE and DELETE on `audit_logs`).
+
+All of this reads existing tables (`users`, `reports`, `visits`, `mov_files`, `audit_logs`); nothing is stored twice. Every endpoint is
+`@roles_required("admin")` on the server: `GET /admin/summary`, `/admin/reports-overview`, `/admin/audit-logs`, `/admin/users/<id>/profile`, `/users`.
 
 ## Structure
 
