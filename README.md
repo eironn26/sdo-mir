@@ -1,70 +1,247 @@
-# Monthly Individual Accomplishment Report System — SDO Muntinlupa
+# 🏫 Monthly Individual Accomplishment Report System (SDO-MIR)
 
-Flask + SQLite backend, React + TypeScript frontend (bundled with esbuild), PDF output with ReportLab.
+A web-based reporting and monitoring system developed for the Schools Division Office of Muntinlupa. Designed to streamline the preparation, submission, review, approval, and monitoring of individual accomplishment reports and school monitoring activities.
 
-## Run
+**Live System:** https://cid.deped-muntinlupa.com
 
-    pip install -r requirements.txt
-    cd frontend && npm install && npm run build && cd ..
-    export SECRET_KEY="$(python -c 'import secrets;print(secrets.token_hex(32))')"
-    python manage.py init
-    python manage.py create-user --email you@deped.gov.ph --name "Full Name" --role admin
-    python manage.py import-schools --file schools.csv
-    gunicorn wsgi:application
+---
 
-`init` imports the 16 official activities from `reference/*.xlsx` word for word, creates KR-5 as an empty,
-admin-configurable table, and seeds roles, positions (EPS and PSDS are the only report-header positions),
-and settings. Set `APP_ENV=production` behind HTTPS.
+## ✨ Overview
 
-`schools.csv` has one `name,school_id` per line. The official school list was not part of the supplied
-files, so none is bundled; only “SDO Muntinlupa Division Office” is seeded as a venue. Schools can also be added in
-Administration → Schools & venues.
+SDO-MIR provides a centralized platform for managing personnel accomplishment reports, school visits, supporting documents, and administrative monitoring.
 
-## Tests
+The system includes two major reporting modules:
 
-    python -m unittest discover -s tests -t .
+- **CID Form 1** – Monthly Individual Accomplishment Reports.
+- **CID Form 2** – School monitoring and technical assistance records through the VISIT Tool.
 
-API tests cover authentication, CSRF, rate limiting, RBAC, validation, upload security, the full
-Draft → Submitted → Noted → Approved workflow, returns, signatures, audit trail, filters, PDF and the administration monitoring endpoints.
+It supports role-based access, digital signatures, document uploads, reporting workflows, and administrative oversight.
 
-## Administration monitoring
+## 🚀 Features
 
-Administration → Overview, Users, Reports and Activity log let an administrator monitor users and their work:
+| Feature | Description |
+|---|---|
+| 📋 **Accomplishment Reports** | Create, edit, and manage monthly individual accomplishment reports. |
+| 🏫 **School Monitoring** | Record school visits, monitoring activities, and technical assistance through CID Form 2. |
+| 📎 **MOV Management** | Upload, preview, organize, and download Means of Verification files. |
+| ✍️ **Digital Signatures** | Manage electronic signatures and signature snapshots for report records. |
+| 🔄 **Approval Workflow** | Draft, Submitted, Noted, and Approved report statuses. |
+| 👥 **User Management** | Manage user accounts, roles, and account status. |
+| 📊 **Admin Dashboard** | Monitor users, reports, school visits, uploaded files, and system activity. |
+| 🔍 **Search & Filtering** | Search and filter reports, users, and monitoring records. |
+| 📄 **PDF Export** | Generate printable A4 landscape reports. |
+| 🛡️ **Role-Based Access** | Control access based on administrator and user permissions. |
+| 📱 **Responsive Interface** | Accessible through modern desktop and mobile browsers. |
 
-- **Overview**: totals for users, reports by status (drafts included), school visits, uploaded files, weekly sign-ins and a 14-day activity chart.
-- **Users**: search, filter by role/status, sort by any column; each row shows report counts and last sign-in/activity. **Profile** opens one user's reports, school visits, files and activity.
-- **Reports**: every user's reports with status, number of activities/files and submission time; search, filter and sort. The content of a draft stays private to its owner.
-- **Activity log**: the audit trail with search, type, date range and sort. Entries are append-only (database triggers reject UPDATE and DELETE on `audit_logs`).
+---
 
-All of this reads existing tables (`users`, `reports`, `visits`, `mov_files`, `audit_logs`); nothing is stored twice. Every endpoint is
-`@roles_required("admin")` on the server: `GET /admin/summary`, `/admin/reports-overview`, `/admin/audit-logs`, `/admin/users/<id>/profile`, `/users`.
+## 🧪 Technology Stack
 
-## Structure
+### Backend
+- **PHP** – Native PHP REST API backend.
+- **PDO** – Database connectivity and prepared SQL statements.
+- **SQLite** – Lightweight relational database.
+- **PHP Sessions** – Session-based authentication.
+- **Apache** – Web server and request routing.
 
-    app/api            HTTP blueprints (thin)
-    app/services       business rules and transactions
-    app/repositories   SQL access
-    app/storage        file storage and upload inspection
-    app/validation.py  request schemas
-    frontend/src       components, hooks, pages, lib (pure report logic)
+### Frontend
+- **React** – Component-based user interface.
+- **TypeScript** – Type-safe application development.
+- **JavaScript** – Frontend application logic.
+- **CSS3** – Responsive styling and interface design.
+- **esbuild** – Frontend bundling.
 
-## Behaviour notes
+### Hosting & Deployment
+- **cPanel** – Web hosting and file management.
+- **Apache .htaccess** – API routing, SPA routing, and access protection.
+- **HTTPS** – Secure website access.
 
-- Rows are saved through `PUT /reports/{id}/content` (whole-document save with optimistic `lock_version`);
-  MOV files use their own endpoints. Autosave runs 1.5 s after the last change.
-- Submission requires, per row: activity, date inside the period, at least one venue, output text, and at
-  least one MOV file (the MOV rule can be turned off in Settings).
-- Reviewers see submitted, noted and approved reports (not drafts); approvers see noted and approved.
-  Nobody can note, approve or return their own report. A returned report becomes a draft with a new version;
-  signatures are stored per version with a content hash and a snapshot of the signature image.
-- Quantity fields belong to each activity (for example “Schools observed”, “Personnel coached”, “Beneficiaries”)
-  and are derived from the `____` blanks in the source Excel files. Activities without blanks have none;
-  administrators can add them.
-- Print Report and Export PDF both use the server-generated A4 landscape PDF.
+---
 
-## Known limits
+## 🏗️ System Architecture
 
-- SQLite is the default store; the SQL is plain and portable, but moving to PostgreSQL needs a driver change in `app/db.py`.
-- The login/upload rate limiter is in-process; use a shared store if running several workers.
-- No antivirus scanning is included; uploads are limited by extension, magic bytes, size, and served with `nosniff`.
-- `npm run typecheck` is configured but was not run in the build environment (no network for `@types/react`).
+```text
+              USER / ADMIN
+                   |
+                   v
+             REACT FRONTEND
+             (HTML / CSS / JS)
+                   |
+                   | REST API
+                   v
+              PHP BACKEND
+              (api/index.php)
+                   |
+                   v
+              PDO / SQLite
+                   |
+                   v
+             MIR DATABASE
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+       REPORTS          FILE STORAGE
+       RECORDS          MOV / SIGNATURES
+```
+
+---
+
+## 🗂️ Project Structure
+
+The following represents the main application components:
+
+```text
+sdo-mir/
+│
+├── api/
+│   └── index.php          # Native PHP REST API
+│
+├── assets/
+│   ├── app.js             # Bundled React application
+│   └── app.css            # Application styles
+│
+├── data/                  # Runtime database and files
+│   ├── mir.sqlite3
+│   ├── files/
+│   └── sessions/
+│
+├── .htaccess              # Apache routing and security
+├── index.html             # Frontend entry point
+└── README.md              # Project documentation
+```
+
+**Note:** The `data/` directory contains runtime application data and must not be included in a public source-code repository.
+
+---
+
+## 📊 Administration Monitoring
+
+The administration module provides centralized monitoring tools:
+
+### Overview
+- Total registered users.
+- Reports grouped by status.
+- School visit records.
+- Uploaded file counts.
+- Weekly sign-ins.
+- Recent system activity.
+
+### User Management
+- Search and filter users.
+- Manage account roles and statuses.
+- View individual user activity.
+- Monitor report and school visit records.
+
+### Reports Monitoring
+- View reports across users.
+- Monitor submission statuses.
+- Search and filter report records.
+- Track submission activity.
+
+### Activity Log
+- Monitor recorded system activities.
+- Search and filter audit entries.
+- Track important administrative actions.
+
+---
+
+## 🔄 Reporting Workflow
+
+Reports follow a structured review and approval process:
+
+```text
+       DRAFT
+          |
+          v
+      SUBMITTED
+          |
+          v
+        NOTED
+          |
+          v
+       APPROVED
+```
+
+Returned reports can be revised and resubmitted.
+
+The system also supports report versioning and signature records to help maintain document integrity throughout the review process.
+
+---
+
+## 📁 File & Document Management
+
+The application supports:
+- MOV document uploads.
+- File validation based on allowed extensions and file signatures.
+- File size restrictions.
+- Signature image uploads.
+- Organized document storage.
+- Downloadable MOV archives.
+- Secure file access through application endpoints.
+
+---
+
+## 🔐 Security Practices
+
+The application implements several security measures:
+
+- Session-based authentication.
+- HTTP-only session cookies.
+- SameSite cookie configuration.
+- Role-based access control.
+- PDO prepared statements.
+- CSRF protection.
+- API rate limiting.
+- Upload validation.
+- Apache directory listing protection.
+- Restricted access to sensitive files and directories.
+- Security-related HTTP response headers.
+
+---
+
+## 🌐 Deployment
+
+SDO-MIR is deployed through cPanel hosting.
+
+The production environment uses:
+
+- Apache web server.
+- Native PHP backend.
+- SQLite database.
+- Bundled React frontend.
+- `.htaccess` URL rewriting and access protection.
+- HTTPS-enabled domain.
+
+**Live Application:** https://cid.deped-muntinlupa.com
+
+---
+
+## ⚠️ Important Repository Notes
+
+For security and privacy, the following files and directories should not be committed to a public repository:
+
+- `data/`
+- SQLite database files.
+- Uploaded MOV documents.
+- User signatures.
+- Session files.
+- Private backups.
+- Environment files containing credentials.
+- Personal or confidential user information.
+
+Only sanitized application source code and non-sensitive project documentation should be published.
+
+---
+
+## 📄 Project Information
+
+**Project:** Monthly Individual Accomplishment Report System (SDO-MIR)  
+**Organization:** Schools Division Office of Muntinlupa  
+**Platform:** Web-Based Reporting and Monitoring System  
+**Deployment:** cPanel Hosting  
+**Database:** SQLite  
+
+---
+
+**Developed to support efficient digital reporting, monitoring, and administrative workflows.**
